@@ -198,7 +198,7 @@
 <div class="overlay" id="startOverlay">
   <div class="card">
     <h1 class="logo">Leo's Chomp Hole 3D!</h1>
-    <p class="subtitle">Made specially for <strong>Leo Sun</strong>! Ocean, River, traffic &amp; Grade 1 quizzes!</p>
+    <p class="subtitle">Made specially for <strong>Leo Sun</strong>! San Francisco, Los Angeles, playgrounds &amp; Grade 1 quizzes!</p>
 
     <div class="option-row" id="subjectRow">
       <div class="option-label">Quiz Topics</div>
@@ -211,6 +211,12 @@
       <div class="option-label">Difficulty</div>
       <button class="chip active" data-diff="easy">Grade 1 (CA)</button>
       <button class="chip" data-diff="challenge">Grade 1+ Challenge</button>
+    </div>
+
+    <div class="option-row" id="cityRow">
+      <div class="option-label">City Map</div>
+      <button class="chip active" data-city="sf">🌉 San Francisco</button>
+      <button class="chip" data-city="la">🏰 Los Angeles</button>
     </div>
 
     <div class="option-row" id="modeRow">
@@ -230,6 +236,7 @@
     <p class="subtitle">Ready to keep chomping?</p>
     <button class="big-btn" id="resumeBtn" style="margin-top:6px;">▶ Resume</button>
     <div style="margin-top:12px;">
+      <button class="chip" id="switchCityBtn" style="margin-right:6px;">✈️ Next City</button>
       <button class="chip" id="restartFromPauseBtn" style="margin-right:6px;">🔄 Restart</button>
       <button class="chip" id="menuFromPauseBtn">🏠 Menu</button>
     </div>
@@ -719,7 +726,7 @@
   }
 
   // High-resolution 2048x2048 5x5 City Ground Map!
-  function makeCityGroundTexture() {
+  function makeCityGroundTexture(city = 'sf') {
     const size = 2048;
     const c = document.createElement('canvas');
     c.width = size; c.height = size;
@@ -784,6 +791,38 @@
           x.beginPath(); x.arc(px + blkSize * 0.66, py + blkSize * 0.64, 40, 0, Math.PI * 2); x.fill();
           x.strokeStyle = '#e2e8f0'; x.lineWidth = 4;
           x.strokeRect(px + 28, py + 28, blkSize - 56, blkSize - 56);
+        } else if (city === 'la' && wx === 0 && wz === 0) {
+          // Disneyland-style pastel Magic Courtyard plaza!
+          x.fillStyle = '#6da653';
+          x.fillRect(px + 14, py + 14, blkSize - 28, blkSize - 28);
+          x.fillStyle = '#d9cbb8';
+          x.beginPath(); x.arc(px + blkSize / 2, py + blkSize / 2, blkSize * 0.36, 0, Math.PI * 2); x.fill();
+          x.fillStyle = '#c48f9c';
+          x.beginPath(); x.arc(px + blkSize / 2, py + blkSize / 2, blkSize * 0.22, 0, Math.PI * 2); x.fill();
+          x.fillStyle = '#d9cbb8';
+          x.fillRect(px + 14, py + blkSize / 2 - 18, blkSize - 28, 36);
+          x.fillRect(px + blkSize / 2 - 18, py + 14, 36, blkSize - 28);
+        } else if (city === 'la' && wx === 0 && wz === -38) {
+          // Magic Castle royal blue moat & cream stone courtyard!
+          x.fillStyle = '#5e9f49';
+          x.fillRect(px + 14, py + 14, blkSize - 28, blkSize - 28);
+          x.fillStyle = '#3b9cc2';
+          x.beginPath(); x.arc(px + blkSize / 2, py + blkSize / 2, blkSize * 0.42, 0, Math.PI * 2); x.fill();
+          x.fillStyle = '#d8cbb8';
+          x.beginPath(); x.arc(px + blkSize / 2, py + blkSize / 2, blkSize * 0.30, 0, Math.PI * 2); x.fill();
+          x.fillRect(px + blkSize / 2 - 18, py + blkSize * 0.5, 36, blkSize * 0.48);
+        } else if (city === 'la' && isPaintedLadies) {
+          // Hollywood Walk of Fame dark terrazzo boulevard with Gold Stars!
+          x.fillStyle = '#383d4a';
+          x.fillRect(px + 14, py + 14, blkSize - 28, blkSize - 28);
+          x.fillStyle = '#b8423f';
+          x.fillRect(px + 18, py + blkSize / 2 - 26, blkSize - 36, 52);
+          x.fillStyle = '#e5be4c';
+          for (let s = 38; s < blkSize - 32; s += 34) {
+            x.beginPath();
+            x.arc(px + s, py + blkSize / 2, 10, 0, Math.PI * 2);
+            x.fill();
+          }
         } else if (isPaintedLadies) {
           // Alamo Square sloped lawn + brick sidewalk strip!
           x.fillStyle = '#5e9f49';
@@ -925,7 +964,7 @@
   const hubMat = new THREE.MeshBasicMaterial({ color: '#cbd5e1' });
 
   // ---- Articulated 3D Humans (6 Character Roles) ----
-  const CHARACTER_TYPES = ['casual', 'police', 'worker', 'business', 'chef', 'kid'];
+  const CHARACTER_TYPES = ['casual', 'police', 'worker', 'business', 'chef', 'kid', 'princess', 'astronaut', 'lifeguard'];
   function makeHumanMesh(kind = pick(CHARACTER_TYPES)) {
     const g = new THREE.Group();
     const skinMat = new THREE.MeshLambertMaterial({ color: pick(['#fcd5b5', '#f1c27d', '#d29963', '#8d5524']) });
@@ -936,6 +975,9 @@
     else if (kind === 'business') { shirtCol = '#1f2937'; pantsCol = '#111827'; }
     else if (kind === 'chef') { shirtCol = '#f8fafc'; pantsCol = '#334155'; }
     else if (kind === 'kid') { shirtCol = '#ef4444'; pantsCol = '#2563eb'; }
+    else if (kind === 'princess') { shirtCol = '#ec4899'; pantsCol = '#f472b6'; }
+    else if (kind === 'astronaut') { shirtCol = '#e2e8f0'; pantsCol = '#cbd5e1'; }
+    else if (kind === 'lifeguard') { shirtCol = '#dc2626'; pantsCol = '#b91c1c'; }
     const shirtMat = new THREE.MeshLambertMaterial({ color: shirtCol });
     const pantsMat = new THREE.MeshLambertMaterial({ color: pantsCol });
     const shoeMat = new THREE.MeshLambertMaterial({ color: '#1e293b' });
@@ -1006,6 +1048,24 @@
       toque.position.y = headY + 0.30;
       const puff = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), new THREE.MeshLambertMaterial({ color: '#ffffff' }));
       puff.position.y = headY + 0.44; g.add(toque, puff);
+    } else if (kind === 'princess') {
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.16, 6), new THREE.MeshLambertMaterial({ color: '#facc15' }));
+      crown.position.y = headY + 0.28;
+      const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.72, 8), new THREE.MeshLambertMaterial({ color: '#f472b6' }));
+      skirt.position.y = 0.48; skirt.castShadow = true;
+      g.add(crown, skirt);
+    } else if (kind === 'astronaut') {
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.33, 10, 10), new THREE.MeshLambertMaterial({ color: '#f1f5f9' }));
+      helmet.position.y = headY;
+      const visor = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshLambertMaterial({ color: '#38bdf8' }));
+      visor.position.set(0, headY + 0.02, 0.13);
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.50, 0.24), new THREE.MeshLambertMaterial({ color: '#cbd5e1' }));
+      pack.position.set(0, 1.05, -0.24);
+      g.add(helmet, visor, pack);
+    } else if (kind === 'lifeguard') {
+      const buoy = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.28), new THREE.MeshLambertMaterial({ color: '#facc15' }));
+      buoy.position.set(0.34, 0.95, 0.12);
+      g.add(buoy);
     } else if (kind === 'kid') {
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.30, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshLambertMaterial({ color: '#dc2626' }));
       cap.position.y = headY + 0.04;
@@ -1155,6 +1215,46 @@
       // Steel rail wheels
       [[-1.02, 1.9], [1.02, 1.9], [-1.02, -1.9], [1.02, -1.9]].forEach(([wx, wz]) => addWheelWithHub(g, wx, 0.36, wz, 0.36, 0.24));
       g.add(base, body, creamBand, seatL, seatR, roof, cupola, bell, lamp);
+    } else if (kind === 'tourbus') {
+      // LA Open-Top Double-Decker Sightseeing Bus!
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(2.65, 1.5, 6.8), new THREE.MeshLambertMaterial({ color: '#b91c1c' }));
+      lower.position.y = 1.25; lower.castShadow = true;
+      const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.9, 6.4), new THREE.MeshLambertMaterial({ color: '#1d4ed8' }));
+      upperDeck.position.y = 2.45; upperDeck.castShadow = true;
+      const wind = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.72, 0.16), new THREE.MeshLambertMaterial({ color: '#bae6fd' }));
+      wind.position.set(0, 1.55, 3.4);
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.16, 2.2), new THREE.MeshLambertMaterial({ color: '#facc15' }));
+      canopy.position.set(0, 3.45, -1.9);
+      [[-1.3, 2.0], [1.3, 2.0], [-1.3, -2.0], [1.3, -2.0]].forEach(([wx, wz]) => addWheelWithHub(g, wx, 0.52, wz, 0.52, 0.36));
+      addHeadTailLights(g, 0.85, 0.86, 3.42, -3.42);
+      g.add(lower, upperDeck, wind, canopy);
+    } else if (kind === 'convertible') {
+      // Sunny LA Convertible Sports Car!
+      const col = pick(['#e11d48', '#f59e0b', '#0ea5e9', '#10b981', '#eab308']);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.72, 4.55), new THREE.MeshLambertMaterial({ color: col }));
+      body.position.y = 0.72; body.castShadow = true;
+      const interior = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.36, 1.9), new THREE.MeshLambertMaterial({ color: '#92400e' }));
+      interior.position.set(0, 1.05, -0.2);
+      const wind = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.58, 0.12), new THREE.MeshLambertMaterial({ color: '#bae6fd' }));
+      wind.position.set(0, 1.32, 0.82); wind.rotation.x = -0.45;
+      addHeadTailLights(g, 0.74, 0.78, 2.28, -2.28);
+      [[-1.14, 1.32], [1.14, 1.32], [-1.14, -1.32], [1.14, -1.32]].forEach(([wx, wz]) => addWheelWithHub(g, wx, 0.40, wz, 0.40));
+      g.add(body, interior, wind);
+    } else if (kind === 'icecream') {
+      // Cute Pastel Ice Cream Truck with giant rooftop swirl cone!
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.45, 2.15, 5.0), new THREE.MeshLambertMaterial({ color: '#f8fafc' }));
+      body.position.y = 1.52; body.castShadow = true;
+      const pinkBand = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.75, 5.04), new THREE.MeshLambertMaterial({ color: '#f472b6' }));
+      pinkBand.position.y = 1.0;
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, 2.2), new THREE.MeshLambertMaterial({ color: '#bae6fd' }));
+      win.position.set(1.24, 1.78, -0.2);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 8), new THREE.MeshLambertMaterial({ color: '#d97706' }));
+      cone.rotation.x = Math.PI; cone.position.set(0, 3.0, -0.2);
+      const scoop = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshLambertMaterial({ color: '#f9a8d4' }));
+      scoop.position.set(0, 3.65, -0.2);
+      [[-1.2, 1.5], [1.2, 1.5], [-1.2, -1.5], [1.2, -1.5]].forEach(([wx, wz]) => addWheelWithHub(g, wx, 0.44, wz, 0.44));
+      addHeadTailLights(g, 0.8, 0.88, 2.52, -2.52);
+      g.add(body, pinkBand, win, cone, scoop);
     } else if (kind === 'van') {
       const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.75, 1.85), new THREE.MeshLambertMaterial({ color: '#38bdf8' }));
       cab.position.set(0, 1.25, 1.8); cab.castShadow = true;
@@ -1674,6 +1774,202 @@
     return g;
   }
 
+  // ---- Los Angeles Landmarks (Disneyland Castle, Hollywood Sign, Griffith Observatory, Santa Monica Pier Ferris Wheel!) ----
+  let laFerrisWheelRef = null;
+
+  function makeMagicCastleMesh() {
+    const g = new THREE.Group();
+    const stone = new THREE.MeshLambertMaterial({ color: '#e8d9dc' });
+    const towerMat = new THREE.MeshLambertMaterial({ color: '#dfd5e6' });
+    const roofBlue = new THREE.MeshLambertMaterial({ color: '#2b5ca8' });
+    const goldMat = new THREE.MeshLambertMaterial({ color: '#e5be4c' });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(11.6, 5.2, 9.6), stone);
+    base.position.y = 2.6; base.castShadow = true; base.receiveShadow = true;
+    const arch = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.6, 1.1), new THREE.MeshLambertMaterial({ color: '#2a2230' }));
+    arch.position.set(0, 1.8, 4.55);
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.35, 3.2), new THREE.MeshLambertMaterial({ color: '#9c6e44' }));
+    bridge.position.set(0, 0.25, 6.2);
+
+    const mainKeep = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.55, 13.5, 10), towerMat);
+    mainKeep.position.set(0, 8.8, -0.5); mainKeep.castShadow = true;
+    const mainRoof = new THREE.Mesh(new THREE.ConeGeometry(2.75, 7.2, 10), roofBlue);
+    mainRoof.position.set(0, 19.1, -0.5); mainRoof.castShadow = true;
+    const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 2.6, 6), goldMat);
+    finial.position.set(0, 23.6, -0.5);
+
+    [[-4.8, -3.8, 9.2], [4.8, -3.8, 9.2], [-4.8, 3.8, 7.6], [4.8, 3.8, 7.6], [-2.8, 1.8, 10.6], [2.8, 1.8, 10.6]].forEach(([tx, tz, th]) => {
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.32, th, 8), towerMat);
+      t.position.set(tx, th / 2 + 1.2, tz); t.castShadow = true;
+      const r = new THREE.Mesh(new THREE.ConeGeometry(1.55, 4.2, 8), roofBlue);
+      r.position.set(tx, th + 3.2, tz); r.castShadow = true;
+      const sp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 6, 6), goldMat);
+      sp.position.set(tx, th + 5.4, tz);
+      g.add(t, r, sp);
+    });
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.72, 0.12), new THREE.MeshLambertMaterial({ color: '#ec4899' }));
+    flag.position.set(0.7, 24.1, -0.5);
+    g.add(base, arch, bridge, mainKeep, mainRoof, finial, flag);
+    return g;
+  }
+
+  function makeCarouselMesh() {
+    const g = new THREE.Group();
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.0, 0.5, 16), new THREE.MeshLambertMaterial({ color: '#e5be4c' }));
+    deck.position.y = 0.25; deck.castShadow = true;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.8, 12), new THREE.MeshLambertMaterial({ color: '#d94668' }));
+    roof.position.y = 5.4; roof.castShadow = true;
+    const trim = new THREE.Mesh(new THREE.CylinderGeometry(4.0, 4.0, 0.48, 12), new THREE.MeshLambertMaterial({ color: '#f8fafc' }));
+    trim.position.y = 3.9;
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3.8, 10), new THREE.MeshLambertMaterial({ color: '#fef3c7' }));
+    core.position.y = 2.1;
+    const horseCols = ['#f8fafc', '#a855f7', '#38bdf8', '#facc15', '#fb7185', '#4ade80'];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.6, 5), chromeMat);
+      pole.position.set(Math.cos(a) * 2.75, 2.1, Math.sin(a) * 2.75);
+      const horse = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.55, 1.15), new THREE.MeshLambertMaterial({ color: horseCols[i] }));
+      horse.position.set(Math.cos(a) * 2.75, 1.55 + (i % 2) * 0.45, Math.sin(a) * 2.75);
+      horse.rotation.y = -a;
+      g.add(pole, horse);
+    }
+    const topper = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), new THREE.MeshLambertMaterial({ color: '#facc15' }));
+    topper.position.y = 7.0;
+    g.add(deck, roof, trim, core, topper);
+    return g;
+  }
+
+  function makeBalloonCartMesh() {
+    const g = new THREE.Group();
+    const cart = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.15, 1.2), new THREE.MeshLambertMaterial({ color: '#e11d48' }));
+    cart.position.y = 0.85; cart.castShadow = true;
+    const cols = ['#ef4444', '#facc15', '#38bdf8', '#ec4899', '#a855f7', '#4ade80'];
+    cols.forEach((c, i) => {
+      const a = (i / cols.length) * Math.PI * 2;
+      const str = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.0, 4), darkMetal);
+      str.position.set(Math.cos(a) * 0.35, 2.15, Math.sin(a) * 0.35);
+      const bal = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), new THREE.MeshLambertMaterial({ color: c }));
+      bal.position.set(Math.cos(a) * 0.52, 3.15 + (i % 2) * 0.35, Math.sin(a) * 0.52);
+      g.add(str, bal);
+    });
+    g.add(cart);
+    return g;
+  }
+
+  function makeHollywoodSign() {
+    const g = new THREE.Group();
+    const hill = new THREE.Mesh(new THREE.BoxGeometry(74, 10, 14), new THREE.MeshLambertMaterial({ color: '#5b8a42' }));
+    hill.position.set(0, 4.5, -104); hill.receiveShadow = true;
+    g.add(hill);
+    const word = 'HOLLYWOOD';
+    for (let i = 0; i < word.length; i++) {
+      const cv = document.createElement('canvas');
+      cv.width = 128; cv.height = 160;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 128, 160);
+      ctx.fillStyle = '#384152';
+      ctx.font = '900 116px Arial Black, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(word[i], 64, 84);
+      const tex = new THREE.CanvasTexture(cv);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(5.6, 8.2, 0.8), new THREE.MeshLambertMaterial({ map: tex }));
+      panel.position.set(-28 + i * 7.0, 12.6 + Math.sin(i * 0.5) * 0.8, -100);
+      panel.castShadow = true;
+      g.add(panel);
+    }
+    return g;
+  }
+
+  function makeGriffithObservatoryMesh() {
+    const g = new THREE.Group();
+    const white = new THREE.MeshLambertMaterial({ color: '#e5e2dc' });
+    const copper = new THREE.MeshLambertMaterial({ color: '#3b6a64' });
+    const hill = new THREE.Mesh(new THREE.CylinderGeometry(9.0, 11.2, 2.2, 16), new THREE.MeshLambertMaterial({ color: '#589942' }));
+    hill.position.y = 1.1; hill.receiveShadow = true;
+    const hall = new THREE.Mesh(new THREE.BoxGeometry(12.2, 3.8, 5.4), white);
+    hall.position.y = 3.9; hall.castShadow = true;
+    const mainDome = new THREE.Mesh(new THREE.SphereGeometry(2.9, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), copper);
+    mainDome.position.set(0, 5.7, 0); mainDome.castShadow = true;
+    [-4.6, 4.6].forEach((dx) => {
+      const side = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.9, 3.4, 12), white);
+      side.position.set(dx, 3.9, 0.5); side.castShadow = true;
+      const sd = new THREE.Mesh(new THREE.SphereGeometry(1.78, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), copper);
+      sd.position.set(dx, 5.6, 0.5);
+      g.add(side, sd);
+    });
+    g.add(hill, hall, mainDome);
+    return g;
+  }
+
+  function makeMovieStudioMesh() {
+    const g = new THREE.Group();
+    const stage = new THREE.Mesh(new THREE.BoxGeometry(10.5, 6.2, 8.2), new THREE.MeshLambertMaterial({ color: '#c4b8a4' }));
+    stage.position.y = 3.1; stage.castShadow = true;
+    const archRoof = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.1, 10.5, 12, 1, false, 0, Math.PI), new THREE.MeshLambertMaterial({ color: '#8f98a8' }));
+    archRoof.rotation.z = Math.PI / 2; archRoof.position.y = 6.2;
+    const board = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.8, 0.35), new THREE.MeshLambertMaterial({ color: '#1e293b' }));
+    board.position.set(0, 2.2, 5.2); board.castShadow = true;
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.65, 0.4), new THREE.MeshLambertMaterial({ color: '#f8fafc' }));
+    topBar.position.set(0, 3.95, 5.2); topBar.rotation.z = 0.22;
+    g.add(stage, archRoof, board, topBar);
+    return g;
+  }
+
+  function makeSurfboardMesh() {
+    const g = new THREE.Group();
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.95, 3.3, 0.16), new THREE.MeshLambertMaterial({ color: pick(['#0ea5e9', '#f43f5e', '#facc15', '#10b981']) }));
+    board.position.y = 1.6; board.rotation.z = 0.16; board.castShadow = true;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.34, 0.2), new THREE.MeshBasicMaterial({ color: '#f8fafc' }));
+    stripe.position.y = 1.6; stripe.rotation.z = 0.16;
+    g.add(board, stripe);
+    return g;
+  }
+
+  function makeSantaMonicaPier() {
+    const g = new THREE.Group();
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(20, 0.72, 11), new THREE.MeshLambertMaterial({ color: '#9d7653' }));
+    deck.position.set(99.5, 0.75, -16); deck.receiveShadow = true; deck.castShadow = true;
+    g.add(deck);
+    [92, 97, 102, 107].forEach((px) => {
+      [-20.8, -11.2].forEach((pz) => {
+        const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 2.5, 8), new THREE.MeshLambertMaterial({ color: '#5c4033' }));
+        piling.position.set(px, 0.9, pz);
+        g.add(piling);
+      });
+    });
+    const wheelWrap = new THREE.Group();
+    wheelWrap.position.set(103.5, 10.6, -16);
+    const supportMat = new THREE.MeshLambertMaterial({ color: '#f8fafc' });
+    [-2.4, 2.4].forEach((dx) => {
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 11.4, 0.42), supportMat);
+      legL.position.set(dx, -4.6, -2.5); legL.rotation.x = 0.42;
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 11.4, 0.42), supportMat);
+      legR.position.set(dx, -4.6, 2.5); legR.rotation.x = -0.42;
+      wheelWrap.add(legL, legR);
+    });
+    const wheelSpin = new THREE.Group();
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.32, 8, 24), new THREE.MeshBasicMaterial({ color: '#facc15' }));
+    rim.rotation.y = Math.PI / 2;
+    const innerRim = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.2, 6, 18), new THREE.MeshBasicMaterial({ color: '#38bdf8' }));
+    innerRim.rotation.y = Math.PI / 2;
+    wheelSpin.add(rim, innerRim);
+    const gondolaCols = ['#ef4444', '#facc15', '#38bdf8', '#4ade80', '#ec4899', '#a855f7'];
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 13.6, 5), supportMat);
+      spoke.rotation.x = a;
+      wheelSpin.add(spoke);
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.1), new THREE.MeshLambertMaterial({ color: gondolaCols[i % gondolaCols.length] }));
+      pod.position.set(0, Math.cos(a) * 6.8, Math.sin(a) * 6.8);
+      wheelSpin.add(pod);
+    }
+    wheelWrap.add(wheelSpin);
+    laFerrisWheelRef = wheelSpin;
+    g.add(wheelWrap);
+    return g;
+  }
+
   function makeCylinderSkyscraperMesh(radius = 5.4, height = 28) {
     const g = new THREE.Group();
     const tex = makeBuildingTexture('#5b82b8', '#bae6fd');
@@ -1780,7 +2076,7 @@
   const LEVEL_THRESHOLDS = [0, 32, 80, 150, 245, 365, 510, 680, 880, 1110, 1370, 1660];
   const FUNNY_CALLOUTS = ['MY PIZZA!', 'NOT A SNACK!', 'WHEEEE!', 'UH OH!', 'MY HAT!', 'SPLOOSH!', 'MY SHOES!', 'YIKES!'];
 
-  let settings = { subject: 'both', diff: 'easy', mode: 'timed' };
+  let settings = { subject: 'both', diff: 'easy', mode: 'timed', city: 'sf' };
   let mode = 'menu', timeLeft = ROUND_SECONDS, quizTimer = QUIZ_INTERVAL_SECONDS;
   let currentQuiz = null, quizLocked = false;
   let player = null, rivals = [], props = [], popups = [];
@@ -1819,6 +2115,15 @@
     props.push({
       category, mesh, x, z, r, pts,
       walker: !!opts.walker,
+      swimmer: !!opts.swimmer,
+      bobAmp: opts.bobAmp || 0,
+      bobSpeed: opts.bobSpeed || 2.2,
+      waterPhase: Math.random() * Math.PI * 2,
+      waterAxis: opts.waterAxis || null, // 'x' or 'z'
+      waterDir: opts.waterDir || 1,
+      waterSpeed: opts.waterSpeed || 0,
+      waterMin: opts.waterMin !== undefined ? opts.waterMin : -105,
+      waterMax: opts.waterMax !== undefined ? opts.waterMax : 105,
       dropDepth: opts.dropDepth || 4.8,
       driveAxis: opts.driveAxis || null, // 'x' or 'z'
       driveDir: opts.driveDir || 1,
@@ -1999,6 +2304,190 @@
     });
   }
 
+  // Helper: check if world position is inside the Ocean or River (bridges remain walkable!)
+  function isInWater(wx, wz) {
+    if (wx >= 97.5) return true; // East Ocean
+    if (wz >= 46.8 && wz <= 65.2 && wx < 99) {
+      // Allow crossing on the 4 city road bridges!
+      for (const rc of ROAD_COORDS) {
+        if (Math.abs(wx - rc) < 5.0) return false;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function makeSwimmerMesh() {
+    const g = new THREE.Group();
+    const skin = new THREE.MeshLambertMaterial({ color: pick(['#fcd5b5', '#f1c27d', '#d29963', '#8d5524']) });
+    const suit = new THREE.MeshLambertMaterial({ color: pick(['#ef4444', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6']) });
+    const cap = new THREE.MeshLambertMaterial({ color: pick(['#facc15', '#f43f5e', '#38bdf8', '#ffffff']) });
+    // Water ripple ring
+    const ripple = new THREE.Mesh(new THREE.RingGeometry(0.65, 1.05, 16), new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+    ripple.rotation.x = -Math.PI / 2; ripple.position.y = 0.06;
+    // Floating body laying horizontally
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.28, 1.05), suit);
+    body.position.set(0, 0.12, 0);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), skin);
+    head.position.set(0, 0.30, 0.62);
+    const swimCap = new THREE.Mesh(new THREE.SphereGeometry(0.27, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), cap);
+    swimCap.position.set(0, 0.33, 0.62);
+    // Animated swimming arms!
+    const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.65), skin);
+    lArm.position.set(-0.38, 0.20, 0.32);
+    const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.65), skin);
+    rArm.position.set(0.38, 0.20, 0.32);
+    g.add(ripple, body, head, swimCap, lArm, rArm);
+    g.userData.swimArms = { lArm, rArm };
+    return g;
+  }
+
+  function makeDolphinMesh() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshLambertMaterial({ color: '#5c8fb3' });
+    const belly = new THREE.MeshLambertMaterial({ color: '#dbeafe' });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 3.0), mat);
+    body.position.y = 0.42; body.castShadow = true;
+    const under = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.35, 2.5), belly);
+    under.position.y = 0.18;
+    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.0, 8), mat);
+    snout.rotation.x = Math.PI / 2; snout.position.set(0, 0.38, 1.9);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.85, 4), mat);
+    fin.position.set(0, 1.05, -0.1); fin.rotation.x = -0.35;
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.16, 0.72), mat);
+    tail.position.set(0, 0.35, -1.75);
+    g.add(body, under, snout, fin, tail);
+    return g;
+  }
+
+  function makeWhaleMesh() {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshLambertMaterial({ color: '#3b5978' });
+    const belly = new THREE.MeshLambertMaterial({ color: '#cbd5e1' });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.8, 5.8), mat);
+    body.position.y = 0.65; body.castShadow = true;
+    const under = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.6, 4.8), belly);
+    under.position.y = 0.12;
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.28, 1.35), mat);
+    tail.position.set(0, 0.6, -3.4);
+    const spout = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.4, 8), new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.75 }));
+    spout.rotation.x = Math.PI; spout.position.set(0, 2.2, 1.5);
+    g.add(body, under, tail, spout);
+    return g;
+  }
+
+  function makeSeaTurtleMesh() {
+    const g = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshLambertMaterial({ color: '#3f7a4c' }));
+    shell.scale.set(1.0, 0.65, 1.25); shell.position.y = 0.15; shell.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), new THREE.MeshLambertMaterial({ color: '#6ca36b' }));
+    head.position.set(0, 0.22, 1.35);
+    const flipMat = new THREE.MeshLambertMaterial({ color: '#5c8f5e' });
+    [[-1.0, 0.4], [1.0, 0.4], [-0.75, -0.8], [0.75, -0.8]].forEach(([fx, fz]) => {
+      const f = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.14, 0.42), flipMat);
+      f.position.set(fx, 0.12, fz);
+      g.add(f);
+    });
+    g.add(shell, head);
+    return g;
+  }
+
+  function makeSharkFinMesh() {
+    const g = new THREE.Group();
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.45, 4), new THREE.MeshLambertMaterial({ color: '#475569' }));
+    fin.scale.set(0.35, 1, 1.3); fin.position.y = 0.55; fin.rotation.x = -0.3;
+    const ripple = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.92, 14), new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+    ripple.rotation.x = -Math.PI / 2; ripple.position.y = 0.06;
+    g.add(fin, ripple);
+    return g;
+  }
+
+  function makeCruiseShipMesh() {
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.5, 9.2), new THREE.MeshLambertMaterial({ color: '#1e3a5f' }));
+    hull.position.y = 0.68; hull.castShadow = true;
+    const deck1 = new THREE.Mesh(new THREE.BoxGeometry(3.15, 1.25, 7.6), new THREE.MeshLambertMaterial({ color: '#f1f5f9' }));
+    deck1.position.set(0, 1.95, -0.2); deck1.castShadow = true;
+    const deck2 = new THREE.Mesh(new THREE.BoxGeometry(2.75, 1.05, 5.4), new THREE.MeshLambertMaterial({ color: '#e2e8f0' }));
+    deck2.position.set(0, 3.05, -0.2); deck2.castShadow = true;
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.75, 1.4), new THREE.MeshLambertMaterial({ color: '#93c5fd' }));
+    bridge.position.set(0, 3.55, 2.0);
+    [-1.1, 1.1].forEach((fz) => {
+      const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.65, 8), new THREE.MeshLambertMaterial({ color: '#c43e3e' }));
+      stack.position.set(0, 4.25, fz - 0.8);
+      g.add(stack);
+    });
+    g.add(hull, deck1, deck2, bridge);
+    return g;
+  }
+
+  function makeCargoShipMesh() {
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.35, 9.6), new THREE.MeshLambertMaterial({ color: '#9e2a2b' }));
+    hull.position.y = 0.62; hull.castShadow = true;
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(2.9, 2.6, 1.8), new THREE.MeshLambertMaterial({ color: '#e2e8f0' }));
+    tower.position.set(0, 2.35, -3.4); tower.castShadow = true;
+    const cCols = ['#2563eb', '#ea580c', '#16a34a', '#ca8a04', '#0ea5e9', '#dc2626'];
+    for (let iz = 0; iz < 3; iz++) {
+      for (let iy = 0; iy < 2; iy++) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.95, 1.9), new THREE.MeshLambertMaterial({ color: cCols[(iz * 2 + iy) % cCols.length] }));
+        box.position.set(0, 1.7 + iy * 1.0, 2.2 - iz * 2.1); box.castShadow = true;
+        g.add(box);
+      }
+    }
+    g.add(hull, tower);
+    return g;
+  }
+
+  function populateAquaticLife() {
+    // Swimmers swimming in the East Ocean shoreline & River!
+    [-82, -54, -26, 4, 30, 76, 94].forEach((sz, idx) => {
+      addProp('person', makeSwimmerMesh(), 101.2 + (idx % 2) * 3.5, sz, 0.85, 35, 0, {
+        swimmer: true, waterAxis: 'z', waterDir: idx % 2 === 0 ? 1 : -1, waterSpeed: 2.0 + Math.random() * 1.1, waterMin: -98, waterMax: 98, bobAmp: 0.14, dropDepth: 3.5,
+      });
+    });
+    [-72, -36, 0, 36, 72].forEach((rx, idx) => {
+      addProp('person', makeSwimmerMesh(), rx, 52.5 + (idx % 2) * 6.5, 0.85, 35, Math.PI / 2, {
+        swimmer: true, waterAxis: 'x', waterDir: idx % 2 === 0 ? 1 : -1, waterSpeed: 1.9 + Math.random() * 1.0, waterMin: -96, waterMax: 84, bobAmp: 0.14, dropDepth: 3.5,
+      });
+    });
+
+    // Sea Animals: Dolphins, Whales, Sea Turtles & Playful Shark Fins!
+    [[-64, 1], [-10, -1], [24, 1], [82, -1]].forEach(([z, dir]) => {
+      addProp('small', makeDolphinMesh(), 108.5 + Math.random() * 6, z, 1.5, 70, dir > 0 ? 0 : Math.PI, {
+        waterAxis: 'z', waterDir: dir, waterSpeed: 5.2, waterMin: -104, waterMax: 104, bobAmp: 0.55, bobSpeed: 3.2, dropDepth: 4.5,
+      });
+    });
+    [-40, 68].forEach((z, i) => {
+      addProp('vehicle', makeWhaleMesh(), 116.5, z, 3.0, 145, i === 0 ? 0 : Math.PI, {
+        waterAxis: 'z', waterDir: i === 0 ? 1 : -1, waterSpeed: 2.8, waterMin: -102, waterMax: 102, bobAmp: 0.25, bobSpeed: 1.4, dropDepth: 6.5,
+      });
+    });
+    [-86, -24, 16, 88].forEach((z, i) => {
+      addProp('small', makeSeaTurtleMesh(), 103.5 + (i % 2) * 2.5, z, 1.15, 55, i % 2 === 0 ? 0 : Math.PI, {
+        waterAxis: 'z', waterDir: i % 2 === 0 ? 1 : -1, waterSpeed: 2.4, waterMin: -100, waterMax: 100, bobAmp: 0.10, bobSpeed: 2.2, dropDepth: 3.8,
+      });
+    });
+    [-48, 42].forEach((rx, i) => {
+      addProp('small', makeSeaTurtleMesh(), rx, 56, 1.15, 55, i === 0 ? Math.PI / 2 : -Math.PI / 2, {
+        waterAxis: 'x', waterDir: i === 0 ? 1 : -1, waterSpeed: 2.4, waterMin: -96, waterMax: 84, bobAmp: 0.10, bobSpeed: 2.2, dropDepth: 3.8,
+      });
+    });
+    [[-30, 1], [62, -1]].forEach(([z, dir]) => {
+      addProp('small', makeSharkFinMesh(), 114 + Math.random() * 5, z, 1.1, 65, dir > 0 ? 0 : Math.PI, {
+        waterAxis: 'z', waterDir: dir, waterSpeed: 4.5, waterMin: -102, waterMax: 102, bobAmp: 0.08, bobSpeed: 2.6, dropDepth: 3.5,
+      });
+    });
+
+    // Big Ships cruising the East Ocean!
+    addProp('vehicle', makeCruiseShipMesh(), 115.5, -62, 4.2, 220, 0, {
+      waterAxis: 'z', waterDir: 1, waterSpeed: 3.2, waterMin: -106, waterMax: 106, bobAmp: 0.12, bobSpeed: 1.5, dropDepth: 7.5,
+    });
+    addProp('vehicle', makeCargoShipMesh(), 117.5, 44, 4.2, 210, Math.PI, {
+      waterAxis: 'z', waterDir: -1, waterSpeed: 2.7, waterMin: -106, waterMax: 106, bobAmp: 0.10, bobSpeed: 1.3, dropDepth: 7.5,
+    });
+  }
+
   function makeSailboatMesh() {
     const g = new THREE.Group();
     const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 5.0), new THREE.MeshLambertMaterial({ color: pick(['#f8fafc', '#c43e3e', '#3668ad', '#cfa027']) }));
@@ -2022,14 +2511,19 @@
     return g;
   }
   function populateWaterAndBeach() {
-    // Sailboats along the East Ocean coast
-    for (let z = -98; z <= 98; z += 28) {
-      addProp('vehicle', makeSailboatMesh(), 108 + Math.random() * 11, z, 2.4, 90, Math.random() * 0.4, { dropDepth: 5.5 });
+    // Sailboats cruising along the East Ocean coast
+    for (let z = -94; z <= 94; z += 34) {
+      addProp('vehicle', makeSailboatMesh(), 106 + Math.random() * 7, z, 2.4, 90, 0, {
+        waterAxis: 'z', waterDir: 1, waterSpeed: 2.6 + Math.random() * 1.2, waterMin: -104, waterMax: 104, bobAmp: 0.14, bobSpeed: 2.0, dropDepth: 5.5,
+      });
     }
     // Cute boats cruising along the River
-    for (let x = -96; x <= 80; x += 42) {
-      addProp('vehicle', makeSailboatMesh(), x, 56, 2.2, 85, Math.PI / 2, { dropDepth: 5.0 });
+    for (let x = -92; x <= 76; x += 44) {
+      addProp('vehicle', makeSailboatMesh(), x, 56, 2.2, 85, Math.PI / 2, {
+        waterAxis: 'x', waterDir: 1, waterSpeed: 2.8 + Math.random() * 0.8, waterMin: -98, waterMax: 86, bobAmp: 0.12, bobSpeed: 2.2, dropDepth: 5.0,
+      });
     }
+    populateAquaticLife();
     // Beach umbrellas, SF Palm Trees & walkers along the Embarcadero boardwalk & sand
     for (let z = -96; z <= 96; z += 20) {
       if (z > 42 && z < 68) continue; // keep river mouth clear
@@ -2046,31 +2540,223 @@
     addProp('vehicle', makeFoodTruckMesh(), 89.2, -14, 2.7, 110, 0, { dropDepth: 5.5 });
   }
 
-  // Add permanent scenic Bay landmarks (Golden Gate Bridge & Pier 39 Wooden Pier)
-  let sfLandmarksAdded = false;
-  function ensureSFLandmarks() {
-    if (sfLandmarksAdded) return;
-    sfLandmarksAdded = true;
-    const gg = makeGoldenGateBridge();
-    scene.add(gg);
+  // Permanent scenic landmarks for SF & LA (cleanly toggled when switching cities!)
+  let sfLandmarkGroup = null, laLandmarkGroup = null;
+  let cityInitialTotal = 0, cityAdvancing = false;
 
-    // Pier 39 wooden pier extending into the Bay
-    const pier = new THREE.Group();
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(16, 0.65, 9.5), new THREE.MeshLambertMaterial({ color: '#9d7653' }));
-    deck.position.set(97.5, 0.65, -16); deck.receiveShadow = true; deck.castShadow = true;
-    pier.add(deck);
-    [91, 96, 101, 105].forEach((px) => {
-      [-20.2, -11.8].forEach((pz) => {
-        const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 2.4, 8), new THREE.MeshLambertMaterial({ color: '#5c4033' }));
-        piling.position.set(px, 0.9, pz);
-        pier.add(piling);
+  function applyCityLandmarks(city) {
+    if (!sfLandmarkGroup) {
+      sfLandmarkGroup = new THREE.Group();
+      sfLandmarkGroup.add(makeGoldenGateBridge());
+      const pier = new THREE.Group();
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(16, 0.65, 9.5), new THREE.MeshLambertMaterial({ color: '#9d7653' }));
+      deck.position.set(97.5, 0.65, -16); deck.receiveShadow = true; deck.castShadow = true;
+      pier.add(deck);
+      [91, 96, 101, 105].forEach((px) => {
+        [-20.2, -11.8].forEach((pz) => {
+          const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 2.4, 8), new THREE.MeshLambertMaterial({ color: '#5c4033' }));
+          piling.position.set(px, 0.9, pz);
+          pier.add(piling);
+        });
+      });
+      const floatDock = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.28, 12.5), new THREE.MeshLambertMaterial({ color: '#7a5a3f' }));
+      floatDock.position.set(102.5, 0.14, -16);
+      pier.add(floatDock);
+      sfLandmarkGroup.add(pier);
+      scene.add(sfLandmarkGroup);
+    }
+    if (!laLandmarkGroup) {
+      laLandmarkGroup = new THREE.Group();
+      laLandmarkGroup.add(makeHollywoodSign());
+      laLandmarkGroup.add(makeSantaMonicaPier());
+      scene.add(laLandmarkGroup);
+    }
+    sfLandmarkGroup.visible = (city === 'sf');
+    laLandmarkGroup.visible = (city === 'la');
+    if (ground.material.map) ground.material.map.dispose();
+    ground.material.map = makeCityGroundTexture(city);
+    ground.material.needsUpdate = true;
+  }
+
+  function populateLosAngeles() {
+    // 1. Central Disneyland-style Park & Carousel Plaza!
+    addProp('big', makeCarouselMesh(), 0, -4.5, 4.0, 180, 0, { dropDepth: 8.0 });
+    addProp('small', makeBalloonCartMesh(), -6.8, 6.2, 1.35, 45, 0, { dropDepth: 4.5 });
+    addProp('small', makeBalloonCartMesh(), 6.8, 6.2, 1.35, 45, 0, { dropDepth: 4.5 });
+    addProp('big', makeSlideMesh(), -7.0, -7.2, 2.3, 95, 0.4, { dropDepth: 6.2 });
+    addProp('vehicle', makeFoodTruckMesh(), 9.2, 12.2, 2.7, 110, Math.PI / 2, { dropDepth: 5.5 });
+    [[-11.8, -11.8], [11.8, -11.8], [-11.8, 11.8], [11.8, 11.8]].forEach(([px, pz]) => {
+      addProp('big', makePalmTreeMesh(), px, pz, 2.0, 50, Math.random() * 6.2, { dropDepth: 7.5 });
+    });
+    for (let i = 0; i < 18; i++) {
+      const role = i < 4 ? 'princess' : i < 7 ? 'astronaut' : i < 11 ? 'kid' : undefined;
+      addProp('person', makeHumanMesh(role), (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24, 0.65, 25, 0, { walker: true, dropDepth: 3 });
+    }
+    [[-9, -2], [9, -2]].forEach(([bx, bz]) => addProp('small', makeBenchMesh(), bx, bz, 1.3, 25, 0, { dropDepth: 3 }));
+    [[-10.5, 4], [10.5, 4]].forEach(([tx, tz]) => addProp('small', makeTrashCanMesh(), tx, tz, 0.68, 16, 0, { dropDepth: 2.8 }));
+
+    // 2. Full 5x5 Los Angeles Grid!
+    const centers = [-76, -38, 0, 38, 76];
+    centers.forEach((cx) => {
+      centers.forEach((cz) => {
+        if (cx === 0 && cz === 0) return;
+        const isCastle = (cx === 0 && cz === -38);
+        const isObservatory = (cx === -76 && cz === -76);
+        const isStudio = (cx === 38 && cz === 0);
+        const isWalkOfFame = (cx === -38 && cz === 0);
+        const isPlayground = (cx === 38 && cz === -76) || (cx === -76 && cz === 38);
+        const isTennis = (cx === 38 && cz === -38) || (cx === -38 && cz === 38);
+        const isParking = (cx === -38 && cz === -38) || (cx === 38 && cz === 38);
+
+        if (isCastle) {
+          addProp('big', makeMagicCastleMesh(), cx, cz, 6.2, 520, 0, { dropDepth: 26 });
+          addProp('small', makeBalloonCartMesh(), cx - 8.5, cz + 9.2, 1.35, 45, 0, { dropDepth: 4.5 });
+          addProp('small', makeBalloonCartMesh(), cx + 8.5, cz + 9.2, 1.35, 45, 0, { dropDepth: 4.5 });
+          for (let k = 0; k < 6; k++) addProp('person', makeHumanMesh(k < 3 ? 'princess' : 'kid'), cx + (Math.random() - 0.5) * 20, cz + 10.5, 0.65, 25, 0, { walker: true, dropDepth: 3 });
+          return;
+        }
+        if (isObservatory) {
+          addProp('big', makeGriffithObservatoryMesh(), cx, cz, 6.0, 420, 0, { dropDepth: 14 });
+          for (let k = 0; k < 5; k++) addProp('person', makeHumanMesh(k < 2 ? 'astronaut' : undefined), cx + (Math.random() - 0.5) * 20, cz + 9.5, 0.65, 25, 0, { walker: true, dropDepth: 3 });
+          return;
+        }
+        if (isStudio) {
+          addProp('big', makeMovieStudioMesh(), cx, cz, 5.6, 360, 0, { dropDepth: 12 });
+          addProp('vehicle', makeVehicleMesh('tourbus'), cx + 9, cz + 8.5, 3.2, 120, Math.PI / 2, { dropDepth: 5.5 });
+          for (let k = 0; k < 4; k++) addProp('person', makeHumanMesh(), cx + (Math.random() - 0.5) * 18, cz + (Math.random() - 0.5) * 18, 0.65, 25, 0, { walker: true, dropDepth: 3 });
+          return;
+        }
+        if (isWalkOfFame) {
+          for (let i = 0; i < 4; i++) addProp('small', makeLampPostMesh(), cx - 9 + i * 6, cz - 7, 0.65, 20, 0, { dropDepth: 6 });
+          for (let i = 0; i < 3; i++) addProp('big', makePalmTreeMesh(), cx - 8 + i * 8, cz + 8, 2.0, 50, 0, { dropDepth: 7.5 });
+          addProp('vehicle', makeVehicleMesh('convertible'), cx - 4, cz + 1.5, 2.3, 85, Math.PI / 2, { dropDepth: 5.2 });
+          for (let k = 0; k < 7; k++) addProp('person', makeHumanMesh(k < 2 ? 'princess' : undefined), cx + (Math.random() - 0.5) * 20, cz + (Math.random() - 0.5) * 14, 0.65, 25, 0, { walker: true, dropDepth: 3 });
+          return;
+        }
+        if (isPlayground) {
+          addProp('big', makeSlideMesh(), cx - 5.2, cz - 4.8, 2.35, 95, 0.35, { dropDepth: 6.2 });
+          addProp('big', makeSwingSetMesh(), cx + 5.8, cz - 4.8, 2.8, 90, -0.15, { dropDepth: 5.5 });
+          addProp('small', makeSeesawMesh(), cx - 5.5, cz + 5.2, 2.0, 55, 0.25, { dropDepth: 3.2 });
+          addProp('small', makeMerryGoRoundMesh(), cx + 4.8, cz + 4.5, 2.1, 65, 0, { dropDepth: 3.5 });
+          addProp('small', makeSandboxMesh(), cx + 0.2, cz + 0.2, 2.2, 50, 0, { dropDepth: 3.0 });
+          addProp('vehicle', makeVehicleMesh('icecream'), cx + 10.2, cz + 8.5, 2.6, 105, Math.PI, { dropDepth: 5.5 });
+          for (let k = 0; k < 6; k++) addProp('person', makeHumanMesh(k < 4 ? 'kid' : 'princess'), cx + (Math.random() - 0.5) * 18, cz + (Math.random() - 0.5) * 18, 0.65, 25, 0, { walker: true, dropDepth: 3 });
+          addProp('big', makePalmTreeMesh(), cx - 10.5, cz - 10.5, 2.0, 50, 0, { dropDepth: 7.5 });
+          return;
+        }
+        if (isTennis) {
+          addProp('big', makeTennisNetMesh(), cx, cz, 3.2, 60, 0, { dropDepth: 3.5 });
+          for (let k = 0; k < 4; k++) addProp('person', makeHumanMesh(), cx + (Math.random() - 0.5) * 18, cz + (Math.random() - 0.5) * 18, 0.65, 25, 0, { walker: true, dropDepth: 3 });
+          return;
+        }
+        if (isParking) {
+          for (let s = -8; s <= 8; s += 5.4) {
+            const k1 = pick(['convertible', 'car', 'icecream', 'police']);
+            addProp('vehicle', makeVehicleMesh(k1), cx + s, cz - 7.5, 2.3, 75, 0, { dropDepth: 5.2 });
+            const k2 = pick(['convertible', 'tourbus', 'van', 'car']);
+            addProp('vehicle', makeVehicleMesh(k2), cx + s, cz + 7.5, k2 === 'tourbus' ? 3.2 : 2.3, 85, Math.PI, { dropDepth: 5.2 });
+          }
+          return;
+        }
+        [[-6.5, -5.5], [6.5, -5.5], [-4.5, 6.5]].forEach(([ox, oz]) => {
+          const w = 6.5 + Math.random() * 3.5, d = 6.5 + Math.random() * 3.5;
+          const h = 7 + Math.random() * 13;
+          addProp('big', makeBuildingMesh(w, h, d), cx + ox, cz + oz, Math.max(w, d) * 0.56, Math.round(h * 15), 0, { dropDepth: h + 3 });
+        });
+        addProp('big', makePalmTreeMesh(), cx + 9, cz + 8, 2.0, 50, 0, { dropDepth: 7.5 });
+        addProp('small', makeTrashCanMesh(), cx + 11.2, cz + 2.5, 0.68, 16, 0, { dropDepth: 2.8 });
+        addProp('small', makeStopSignMesh(), cx - 12.2, cz + 12.2, 0.65, 18, 0, { dropDepth: 4.5 });
+        for (let k = 0; k < 3; k++) addProp('person', makeHumanMesh(), cx + (Math.random() - 0.5) * 22, cz + (Math.random() - 0.5) * 22, 0.65, 25, 0, { walker: true, dropDepth: 3 });
       });
     });
-    // Floating wooden sea-lion dock
-    const floatDock = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.28, 12.5), new THREE.MeshLambertMaterial({ color: '#7a5a3f' }));
-    floatDock.position.set(102.5, 0.14, -16);
-    pier.add(floatDock);
-    scene.add(pier);
+
+    // 3. Sunny LA Moving Traffic (Tour Buses, Convertibles, Ice Cream Trucks, Police & Fire!)
+    const LA_VEHICLES = ['convertible', 'convertible', 'tourbus', 'icecream', 'car', 'police', 'firetruck', 'van'];
+    const LA_PTS = { car: 55, van: 65, convertible: 80, police: 85, icecream: 105, tourbus: 120, firetruck: 115 };
+    ROAD_COORDS.forEach((rc, idx) => {
+      const dir = idx % 2 === 0 ? 1 : -1;
+      for (let pos = -78; pos <= 78; pos += 31) {
+        const k1 = pick(LA_VEHICLES);
+        const speed1 = k1 === 'convertible' ? 11.2 : k1 === 'police' ? 11.5 : 7.0 + Math.random() * 2.2;
+        addProp('vehicle', makeVehicleMesh(k1), rc + dir * 2.3, pos, k1 === 'tourbus' || k1 === 'firetruck' ? 3.2 : 2.3, LA_PTS[k1], dir > 0 ? 0 : Math.PI, {
+          driveAxis: 'z', driveDir: dir, driveSpeed: speed1, dropDepth: 5.5,
+        });
+        const k2 = pick(LA_VEHICLES);
+        const speed2 = k2 === 'convertible' ? 11.2 : 7.0 + Math.random() * 2.2;
+        addProp('vehicle', makeVehicleMesh(k2), pos, rc - dir * 2.3, k2 === 'tourbus' || k2 === 'firetruck' ? 3.2 : 2.3, LA_PTS[k2], dir > 0 ? Math.PI / 2 : -Math.PI / 2, {
+          driveAxis: 'x', driveDir: dir, driveSpeed: speed2, dropDepth: 5.5,
+        });
+      }
+    });
+  }
+
+  function populateVeniceBeachAndOcean() {
+    for (let z = -94; z <= 94; z += 34) {
+      addProp('vehicle', makeSailboatMesh(), 106 + Math.random() * 7, z, 2.4, 90, 0, {
+        waterAxis: 'z', waterDir: 1, waterSpeed: 2.6 + Math.random() * 1.2, waterMin: -104, waterMax: 104, bobAmp: 0.14, bobSpeed: 2.0, dropDepth: 5.5,
+      });
+    }
+    for (let x = -92; x <= 76; x += 44) {
+      addProp('vehicle', makeSailboatMesh(), x, 56, 2.2, 85, Math.PI / 2, {
+        waterAxis: 'x', waterDir: 1, waterSpeed: 2.8 + Math.random() * 0.8, waterMin: -98, waterMax: 86, bobAmp: 0.12, bobSpeed: 2.2, dropDepth: 5.0,
+      });
+    }
+    populateAquaticLife();
+    for (let z = -96; z <= 96; z += 20) {
+      if (z > 42 && z < 68) continue;
+      addProp('small', makeBeachUmbrellaMesh(), 93.5, z, 1.3, 28, 0, { dropDepth: 3.5 });
+      addProp('small', makeSurfboardMesh(), 95.8, z + 3, 1.0, 24, Math.random() * 0.5, { dropDepth: 3.6 });
+      if (Math.abs(z) % 40 === 0 || z === -80 || z === 80) {
+        addProp('big', makePalmTreeMesh(), 88.2, z + 6, 2.0, 50, Math.random() * 6.2, { dropDepth: 7.5 });
+      }
+      if (Math.random() < 0.7) addProp('person', makeHumanMesh('lifeguard'), 91.5, z + 5, 0.65, 25, 0, { walker: true, dropDepth: 3 });
+    }
+    addProp('vehicle', makeVehicleMesh('icecream'), 89.2, -14, 2.6, 105, 0, { dropDepth: 5.5 });
+  }
+
+  function buildActiveCity(city) {
+    applyCityLandmarks(city);
+    if (city === 'la') {
+      populateLosAngeles();
+      populateVeniceBeachAndOcean();
+    } else {
+      populateCity();
+      populateWaterAndBeach();
+    }
+    cityInitialTotal = props.length;
+    cityAdvancing = false;
+  }
+
+  function advanceToNextCity() {
+    if (cityAdvancing || mode !== 'playing') return;
+    cityAdvancing = true;
+    const nextCity = settings.city === 'sf' ? 'la' : 'sf';
+    const nextName = nextCity === 'la' ? 'LOS ANGELES 🏰' : 'SAN FRANCISCO 🌉';
+    settings.city = nextCity;
+    document.querySelectorAll('#cityRow .chip').forEach((b) => b.classList.toggle('active', b.dataset.city === nextCity));
+
+    const carryScore = player ? player.score + 500 : 500;
+    const carryChomped = player ? player.chomped : 0;
+    spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.35, 85);
+    spawnPopup(player.x, 4.0, player.z, `CITY CLEARED! +500! → ${nextName}`, true);
+    sfxLevelUp();
+
+    setTimeout(() => {
+      if (mode !== 'playing') return;
+      clearEntities();
+      player = makeHole('Leo', 0, 1.5, 2.3, '#22a7f0', true);
+      player.score = carryScore;
+      player.chomped = carryChomped;
+      rivals = [
+        makeHole('Comet',  -38, -19, 1.9, '#ef4444', false),
+        makeHole('Bloop',   38,  19, 1.9, '#10b981', false),
+        makeHole('Vortex', -19,  38, 1.85, '#a855f7', false),
+        makeHole('Orbit',   19, -38, 1.85, '#f59e0b', false),
+        makeHole('Zippy',  -57,  57, 1.8, '#ec4899', false),
+      ];
+      buildActiveCity(nextCity);
+      updateHud();
+    }, 1400);
   }
 
   function startNewGame() {
@@ -2085,9 +2771,7 @@
       makeHole('Orbit',   19, -38, 1.85, '#f59e0b', false),
       makeHole('Zippy',  -57,  57, 1.8, '#ec4899', false),
     ];
-    ensureSFLandmarks();
-    populateCity();
-    populateWaterAndBeach();
+    buildActiveCity(settings.city);
     timeLeft = ROUND_SECONDS;
     quizTimer = QUIZ_INTERVAL_SECONDS;
     streakCount = 0; streakTimer = 0;
@@ -2453,7 +3137,34 @@
         p.mesh.position.set(p.x, 0, p.z);
       }
 
-      // Articulated 3D human walking + gentle panic near the hole!
+      // Swimming humans, Sea Animals (dolphins, whales, turtles, sharks) & Cruising Ships!
+      if (p.waterAxis === 'z') {
+        p.z += p.waterDir * p.waterSpeed * dt;
+        if (p.z > p.waterMax) p.z = p.waterMin;
+        if (p.z < p.waterMin) p.z = p.waterMax;
+        const bob = p.bobAmp ? Math.sin(now * p.bobSpeed + p.waterPhase) * p.bobAmp : 0;
+        p.mesh.position.set(p.x, bob, p.z);
+        p.mesh.rotation.y = p.waterDir > 0 ? 0 : Math.PI;
+        if (p.swimmer && p.mesh.userData.swimArms) {
+          const sa = p.mesh.userData.swimArms;
+          sa.lArm.rotation.x = Math.sin(now * 6.5 + p.waterPhase) * 0.85;
+          sa.rArm.rotation.x = -Math.sin(now * 6.5 + p.waterPhase) * 0.85;
+        }
+      } else if (p.waterAxis === 'x') {
+        p.x += p.waterDir * p.waterSpeed * dt;
+        if (p.x > p.waterMax) p.x = p.waterMin;
+        if (p.x < p.waterMin) p.x = p.waterMax;
+        const bob = p.bobAmp ? Math.sin(now * p.bobSpeed + p.waterPhase) * p.bobAmp : 0;
+        p.mesh.position.set(p.x, bob, p.z);
+        p.mesh.rotation.y = p.waterDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        if (p.swimmer && p.mesh.userData.swimArms) {
+          const sa = p.mesh.userData.swimArms;
+          sa.lArm.rotation.x = Math.sin(now * 6.5 + p.waterPhase) * 0.85;
+          sa.rArm.rotation.x = -Math.sin(now * 6.5 + p.waterPhase) * 0.85;
+        }
+      }
+
+      // Articulated 3D human walking + gentle panic near the hole (NEVER walk on water!)
       if (p.walker) {
         let speed = 2.1;
         const dp = player.alive ? Math.hypot(p.x - player.x, p.z - player.z) : 999;
@@ -2463,9 +3174,17 @@
           p.walkTimer -= dt;
           if (p.walkTimer <= 0) { p.walkTimer = 1.2 + Math.random() * 2.2; p.walkAng += (Math.random() - 0.5) * 1.8; }
         }
-        p.x += Math.cos(p.walkAng) * speed * dt;
-        p.z += Math.sin(p.walkAng) * speed * dt;
-        if (Math.abs(p.x) > HALF - 4 || Math.abs(p.z) > HALF - 4) p.walkAng += Math.PI;
+        const nx = p.x + Math.cos(p.walkAng) * speed * dt;
+        const nz = p.z + Math.sin(p.walkAng) * speed * dt;
+        if (isInWater(nx, nz)) {
+          // Turn back away from the shoreline / river edge!
+          p.walkAng += Math.PI * 0.85;
+          if (p.x > 95) p.x = 95;
+        } else if (Math.abs(nx) > HALF - 4 || Math.abs(nz) > HALF - 4) {
+          p.walkAng += Math.PI;
+        } else {
+          p.x = nx; p.z = nz;
+        }
         p.mesh.position.set(p.x, 0, p.z);
         p.mesh.rotation.y = Math.atan2(Math.cos(p.walkAng), Math.sin(p.walkAng));
         if (p.mesh.userData.rig) {
@@ -2493,10 +3212,15 @@
       }
     }
 
-    // Respawn crowd & small props across the bigger city
-    if (props.length < 230) {
-      if (Math.random() < 0.6) addProp('person', makeHumanMesh(), (Math.random() - 0.5) * 155, (Math.random() - 0.5) * 155, 0.65, 25, 0, { walker: true, dropDepth: 3 });
-      else addProp('small', makeConeMesh(), (Math.random() - 0.5) * 155, (Math.random() - 0.5) * 155, 0.72, 10, 0, { dropDepth: 2.6 });
+    // Animate Santa Monica Pier Ferris Wheel when in Los Angeles!
+    if (laFerrisWheelRef && laLandmarkGroup && laLandmarkGroup.visible) {
+      laFerrisWheelRef.rotation.x += dt * 0.38;
+    }
+
+    // Check if the player cleared the map (all big buildings/landmarks & vehicles eaten, or >= 94% eaten)!
+    const bigOrVehLeft = props.filter((p) => !p.swallowingBy && (p.category === 'big' || p.category === 'vehicle')).length;
+    if (!cityAdvancing && cityInitialTotal > 40 && (bigOrVehLeft === 0 || props.length <= Math.max(8, Math.floor(cityInitialTotal * 0.06)))) {
+      advanceToNextCity();
     }
 
     for (let i = popups.length - 1; i >= 0; i--) {
@@ -2557,7 +3281,21 @@
   }
   setupChipGroup('subjectRow', 'subject');
   setupChipGroup('diffRow', 'diff');
+  setupChipGroup('cityRow', 'city');
   setupChipGroup('modeRow', 'mode');
+  document.getElementById('cityRow').querySelectorAll('.chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (mode === 'menu') {
+        clearEntities();
+        buildActiveCity(settings.city);
+      }
+    });
+  });
+  document.getElementById('switchCityBtn').addEventListener('click', () => {
+    settings.city = settings.city === 'sf' ? 'la' : 'sf';
+    document.querySelectorAll('#cityRow .chip').forEach((b) => b.classList.toggle('active', b.dataset.city === settings.city));
+    startNewGame();
+  });
   document.getElementById('startBtn').addEventListener('click', startNewGame);
   document.getElementById('playAgainBtn').addEventListener('click', startNewGame);
   document.getElementById('backToMenuBtn').addEventListener('click', () => { mode = 'menu'; hideAllOverlays(); document.getElementById('startOverlay').classList.remove('hidden'); updateBestNote(); });
@@ -2584,7 +3322,7 @@
   window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); resizeConf(); });
 
   window.onload = () => {
-    resizeConf(); updateBestNote(); populateCity(); populateWaterAndBeach();
+    resizeConf(); updateBestNote(); buildActiveCity(settings.city);
     if (rafId) cancelAnimationFrame(rafId); lastTs = 0; rafId = requestAnimationFrame(loop);
   };
 })();
