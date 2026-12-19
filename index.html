@@ -307,6 +307,131 @@
     osc.connect(g); g.connect(audioCtx.destination);
     osc.start(t0); osc.stop(t0 + dur + 0.02);
   }
+  // ---- Cheerful Background Music & Proximity Traffic/Siren Engine ----
+  let musicStep = 0, musicNextAt = 0;
+  let lastHonkAt = 0;
+  let ambNodes = null;
+
+  function ensureAmbientAudio() {
+    if (muted || !audioCtx || ambNodes) return;
+    const master = audioCtx.createGain();
+    master.gain.value = 1.0;
+    master.connect(audioCtx.destination);
+
+    // 1. Soft city traffic engine hum
+    const engOsc = audioCtx.createOscillator();
+    const engFilter = audioCtx.createBiquadFilter();
+    const engGain = audioCtx.createGain();
+    engOsc.type = 'triangle'; engOsc.frequency.value = 78;
+    engFilter.type = 'lowpass'; engFilter.frequency.value = 190;
+    engGain.gain.value = 0.0;
+    engOsc.connect(engFilter); engFilter.connect(engGain); engGain.connect(master);
+    engOsc.start();
+
+    // 2. Police Car sweeping wail siren
+    const polOsc = audioCtx.createOscillator();
+    const polGain = audioCtx.createGain();
+    polOsc.type = 'triangle'; polOsc.frequency.value = 720;
+    polGain.gain.value = 0.0;
+    polOsc.connect(polGain); polGain.connect(master);
+    polOsc.start();
+
+    // 3. Fire Truck deep two-tone siren
+    const fireOsc = audioCtx.createOscillator();
+    const fireGain = audioCtx.createGain();
+    fireOsc.type = 'sawtooth'; fireOsc.frequency.value = 410;
+    const fireFilter = audioCtx.createBiquadFilter();
+    fireFilter.type = 'lowpass'; fireFilter.frequency.value = 900;
+    fireGain.gain.value = 0.0;
+    fireOsc.connect(fireFilter); fireFilter.connect(fireGain); fireGain.connect(master);
+    fireOsc.start();
+
+    // 4. Ambulance crisp wee-woo siren
+    const ambOsc = audioCtx.createOscillator();
+    const ambGain = audioCtx.createGain();
+    ambOsc.type = 'sine'; ambOsc.frequency.value = 740;
+    ambGain.gain.value = 0.0;
+    ambOsc.connect(ambGain); ambGain.connect(master);
+    ambOsc.start();
+
+    ambNodes = { engOsc, engGain, polOsc, polGain, fireOsc, fireGain, ambOsc, ambGain };
+  }
+
+  function silenceAmbientAudio() {
+    if (!ambNodes || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    ambNodes.engGain.gain.setTargetAtTime(0, t, 0.08);
+    ambNodes.polGain.gain.setTargetAtTime(0, t, 0.08);
+    ambNodes.fireGain.gain.setTargetAtTime(0, t, 0.08);
+    ambNodes.ambGain.gain.setTargetAtTime(0, t, 0.08);
+  }
+
+  function sfxHonk() {
+    if (muted || !audioCtx) return;
+    tone(440, 0.11, 'square', 0.025, 440, 0);
+    tone(554, 0.11, 'square', 0.022, 554, 0);
+    tone(440, 0.13, 'square', 0.025, 440, 0.15);
+    tone(554, 0.13, 'square', 0.022, 554, 0.15);
+  }
+
+  function stepBackgroundMusic(nowSec) {
+    if (muted || !audioCtx || mode !== 'playing') return;
+    if (musicNextAt === 0) musicNextAt = nowSec;
+    if (nowSec < musicNextAt) return;
+    const sfNotes = [523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047, 784, 659, 587, 523];
+    const sfBass  = [262, 0,   262, 0,   294, 0,   294, 0,   262, 0,   330, 0,    392, 0,   294, 0];
+    const laNotes = [587, 740, 880, 1175, 880, 740, 659, 740, 587, 659, 740, 880, 988, 880, 740, 659];
+    const laBass  = [294, 0,   294, 0,    220, 0,   220, 0,   247, 0,   247, 0,   294, 0,   220, 0];
+    const isLA = (settings.city === 'la');
+    const mel = (isLA ? laNotes : sfNotes)[musicStep % 16];
+    const bas = (isLA ? laBass  : sfBass)[musicStep % 16];
+    if (mel > 0) tone(mel, 0.18, 'triangle', 0.042, mel * 0.99, 0);
+    if (bas > 0) tone(bas, 0.24, 'sine', 0.036, bas, 0);
+    musicStep++;
+    musicNextAt = nowSec + (isLA ? 0.24 : 0.27);
+  }
+
+  function updateTrafficAndSirenAudio(nowSec) {
+    if (muted || !audioCtx || mode !== 'playing' || !player || !player.alive) {
+      silenceAmbientAudio();
+      return;
+    }
+    ensureAmbientAudio();
+    if (!ambNodes) return;
+
+    let minCar = 999, minPol = 999, minFire = 999, minAmb = 999;
+    for (const p of props) {
+      if (p.swallowingBy || !p.driveAxis) continue;
+      const d = Math.hypot(p.x - player.x, p.z - player.z);
+      if (d < minCar) minCar = d;
+      if (p.vehicleKind === 'police' && d < minPol) minPol = d;
+      if (p.vehicleKind === 'firetruck' && d < minFire) minFire = d;
+      if (p.vehicleKind === 'ambulance' && d < minAmb) minAmb = d;
+    }
+
+    const t = audioCtx.currentTime;
+    const carVol = Math.max(0, 1 - minCar / 28) * 0.032;
+    ambNodes.engGain.gain.setTargetAtTime(carVol, t, 0.10);
+    ambNodes.engOsc.frequency.setTargetAtTime(72 + Math.sin(nowSec * 3.1) * 8 + carVol * 250, t, 0.12);
+
+    if (minCar < 13 && performance.now() - lastHonkAt > 6500 && Math.random() < 0.025) {
+      lastHonkAt = performance.now();
+      sfxHonk();
+    }
+
+    const polVol = Math.max(0, 1 - minPol / 38) * 0.055;
+    ambNodes.polGain.gain.setTargetAtTime(polVol, t, 0.08);
+    ambNodes.polOsc.frequency.setTargetAtTime(810 + Math.sin(nowSec * 5.2) * 230, t, 0.05);
+
+    const fireVol = Math.max(0, 1 - minFire / 40) * 0.048;
+    ambNodes.fireGain.gain.setTargetAtTime(fireVol, t, 0.08);
+    ambNodes.fireOsc.frequency.setTargetAtTime(Math.sin(nowSec * 3.1) > 0 ? 520 : 385, t, 0.04);
+
+    const ambVol = Math.max(0, 1 - minAmb / 38) * 0.052;
+    ambNodes.ambGain.gain.setTargetAtTime(ambVol, t, 0.08);
+    ambNodes.ambOsc.frequency.setTargetAtTime(Math.sin(nowSec * 4.4) > 0 ? 890 : 660, t, 0.04);
+  }
+
   let lastScreamAt = 0;
   function sfxPersonFunny() {
     if (muted) return;
@@ -1255,6 +1380,32 @@
       [[-1.2, 1.5], [1.2, 1.5], [-1.2, -1.5], [1.2, -1.5]].forEach(([wx, wz]) => addWheelWithHub(g, wx, 0.44, wz, 0.44));
       addHeadTailLights(g, 0.8, 0.88, 2.52, -2.52);
       g.add(body, pinkBand, win, cone, scoop);
+    } else if (kind === 'ambulance') {
+      // Crisp white City Ambulance with Red Cross & flashing roof lights!
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.75, 1.85), new THREE.MeshLambertMaterial({ color: '#f8fafc' }));
+      cab.position.set(0, 1.25, 1.9); cab.castShadow = true;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(2.58, 2.35, 4.1), new THREE.MeshLambertMaterial({ color: '#f8fafc' }));
+      box.position.set(0, 1.56, -0.95); box.castShadow = true;
+      const redStripe = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.34, 4.14), new THREE.MeshBasicMaterial({ color: '#dc2626' }));
+      redStripe.position.set(0, 1.10, -0.95);
+      // Red Medical Cross on both sides!
+      [-1.31, 1.31].forEach((sx) => {
+        const cv = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.85, 0.26), new THREE.MeshBasicMaterial({ color: '#dc2626' }));
+        cv.position.set(sx, 1.90, -0.95);
+        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.85), new THREE.MeshBasicMaterial({ color: '#dc2626' }));
+        ch.position.set(sx, 1.90, -0.95);
+        g.add(cv, ch);
+      });
+      const wind = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.72, 0.16), new THREE.MeshLambertMaterial({ color: '#bae6fd' }));
+      wind.position.set(0, 1.68, 2.82);
+      const sRed = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.38), new THREE.MeshBasicMaterial({ color: '#ef4444' }));
+      sRed.position.set(-0.42, 2.84, 0.7);
+      const sBlue = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.38), new THREE.MeshBasicMaterial({ color: '#f8fafc' }));
+      sBlue.position.set(0.42, 2.84, 0.7);
+      sirens.push(sRed, sBlue);
+      addHeadTailLights(g, 0.82, 0.88, 2.86, -3.02);
+      [[-1.25, 1.75], [1.25, 1.75], [-1.25, -1.55], [1.25, -1.55]].forEach(([wx, wz]) => addWheelWithHub(g, wx, 0.48, wz, 0.48));
+      g.add(cab, box, redStripe, wind, sRed, sBlue);
     } else if (kind === 'van') {
       const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.75, 1.85), new THREE.MeshLambertMaterial({ color: '#38bdf8' }));
       cab.position.set(0, 1.25, 1.8); cab.castShadow = true;
@@ -2128,6 +2279,7 @@
       driveAxis: opts.driveAxis || null, // 'x' or 'z'
       driveDir: opts.driveDir || 1,
       driveSpeed: opts.driveSpeed || 0,
+      vehicleKind: opts.vehicleKind || null,
       y: 0, vy: 0,
       walkAng: Math.random() * Math.PI * 2,
       walkTimer: 1 + Math.random() * 2,
@@ -2284,21 +2436,21 @@
     });
 
     // 3. MOVING Traffic on all 8 Avenues (Police cars, Fire trucks, Construction trucks, Buses, Vans, Cars!)
-    const VEHICLE_TYPES = ['car', 'car', 'police', 'firetruck', 'construction', 'bus', 'van', 'cablecar', 'cablecar'];
-    const VEHICLE_PTS = { car: 55, van: 65, police: 85, bus: 95, construction: 100, firetruck: 115, cablecar: 120 };
+    const VEHICLE_TYPES = ['car', 'car', 'police', 'firetruck', 'ambulance', 'construction', 'bus', 'van', 'cablecar', 'cablecar'];
+    const VEHICLE_PTS = { car: 55, van: 65, police: 85, bus: 95, construction: 100, ambulance: 105, firetruck: 115, cablecar: 120 };
     ROAD_COORDS.forEach((rc, idx) => {
       const dir = idx % 2 === 0 ? 1 : -1;
       for (let pos = -78; pos <= 78; pos += 31) {
         const k1 = pick(VEHICLE_TYPES);
         const speed1 = k1 === 'police' ? 11.5 : k1 === 'firetruck' ? 10.2 : 6.8 + Math.random() * 2.5;
         addProp('vehicle', makeVehicleMesh(k1), rc + dir * 2.3, pos, k1 === 'bus' || k1 === 'firetruck' ? 3.2 : 2.3, VEHICLE_PTS[k1], dir > 0 ? 0 : Math.PI, {
-          driveAxis: 'z', driveDir: dir, driveSpeed: speed1, dropDepth: 5.5,
+          driveAxis: 'z', driveDir: dir, driveSpeed: speed1, vehicleKind: k1, dropDepth: 5.5,
         });
 
         const k2 = pick(VEHICLE_TYPES);
         const speed2 = k2 === 'police' ? 11.5 : k2 === 'firetruck' ? 10.2 : 6.8 + Math.random() * 2.5;
         addProp('vehicle', makeVehicleMesh(k2), pos, rc - dir * 2.3, k2 === 'bus' || k2 === 'firetruck' ? 3.2 : 2.3, VEHICLE_PTS[k2], dir > 0 ? Math.PI / 2 : -Math.PI / 2, {
-          driveAxis: 'x', driveDir: dir, driveSpeed: speed2, dropDepth: 5.5,
+          driveAxis: 'x', driveDir: dir, driveSpeed: speed2, vehicleKind: k2, dropDepth: 5.5,
         });
       }
     });
@@ -2671,20 +2823,20 @@
     });
 
     // 3. Sunny LA Moving Traffic (Tour Buses, Convertibles, Ice Cream Trucks, Police & Fire!)
-    const LA_VEHICLES = ['convertible', 'convertible', 'tourbus', 'icecream', 'car', 'police', 'firetruck', 'van'];
-    const LA_PTS = { car: 55, van: 65, convertible: 80, police: 85, icecream: 105, tourbus: 120, firetruck: 115 };
+    const LA_VEHICLES = ['convertible', 'convertible', 'tourbus', 'icecream', 'car', 'police', 'ambulance', 'firetruck', 'van'];
+    const LA_PTS = { car: 55, van: 65, convertible: 80, police: 85, ambulance: 105, icecream: 105, tourbus: 120, firetruck: 115 };
     ROAD_COORDS.forEach((rc, idx) => {
       const dir = idx % 2 === 0 ? 1 : -1;
       for (let pos = -78; pos <= 78; pos += 31) {
         const k1 = pick(LA_VEHICLES);
         const speed1 = k1 === 'convertible' ? 11.2 : k1 === 'police' ? 11.5 : 7.0 + Math.random() * 2.2;
         addProp('vehicle', makeVehicleMesh(k1), rc + dir * 2.3, pos, k1 === 'tourbus' || k1 === 'firetruck' ? 3.2 : 2.3, LA_PTS[k1], dir > 0 ? 0 : Math.PI, {
-          driveAxis: 'z', driveDir: dir, driveSpeed: speed1, dropDepth: 5.5,
+          driveAxis: 'z', driveDir: dir, driveSpeed: speed1, vehicleKind: k1, dropDepth: 5.5,
         });
         const k2 = pick(LA_VEHICLES);
         const speed2 = k2 === 'convertible' ? 11.2 : 7.0 + Math.random() * 2.2;
         addProp('vehicle', makeVehicleMesh(k2), pos, rc - dir * 2.3, k2 === 'tourbus' || k2 === 'firetruck' ? 3.2 : 2.3, LA_PTS[k2], dir > 0 ? Math.PI / 2 : -Math.PI / 2, {
-          driveAxis: 'x', driveDir: dir, driveSpeed: speed2, dropDepth: 5.5,
+          driveAxis: 'x', driveDir: dir, driveSpeed: speed2, vehicleKind: k2, dropDepth: 5.5,
         });
       }
     });
@@ -2970,7 +3122,10 @@
       confCtx.fillRect(c.x - c.r / 2, c.y - c.r / 2, c.r, c.r * 0.65);
     }
     confCtx.globalAlpha = 1;
-    if (mode !== 'playing' || !player) return;
+    if (mode !== 'playing' || !player) { silenceAmbientAudio(); return; }
+    const audioNow = performance.now() / 1000;
+    stepBackgroundMusic(audioNow);
+    updateTrafficAndSirenAudio(audioNow);
 
     if (settings.mode === 'timed') {
       timeLeft -= dt;
@@ -3307,7 +3462,7 @@
   document.getElementById('restartFromPauseBtn').addEventListener('click', startNewGame);
   document.getElementById('menuFromPauseBtn').addEventListener('click', () => { mode = 'menu'; hideAllOverlays(); document.getElementById('startOverlay').classList.remove('hidden'); updateBestNote(); });
   document.getElementById('quizNowBtn').addEventListener('click', () => { ensureAudio(); if (mode === 'playing') openQuiz(); });
-  document.getElementById('muteBtn').addEventListener('click', (e) => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; if (!muted) ensureAudio(); });
+  document.getElementById('muteBtn').addEventListener('click', (e) => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; if (muted) silenceAmbientAudio(); else ensureAudio(); });
   document.getElementById('spellSubmitBtn').addEventListener('click', submitSpellAnswer);
   document.getElementById('spellHintBtn').addEventListener('click', () => {
     if (!currentQuiz || !currentQuiz.isSpell || quizLocked) return;
